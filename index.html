@@ -282,21 +282,32 @@ async function savePurchase() {
 function loadStock() {
   document.getElementById('stock-list').innerHTML = '<div class="loading">⏳ Loading...</div>';
   document.getElementById('stock-summary').innerHTML = '';
+  
   const old = document.getElementById('jsonp-script');
   if(old) old.remove();
+  
   window.handleStockData = function(data) {
     allStock = data;
     renderStock(data);
   };
+  
   const script = document.createElement('script');
   script.id = 'jsonp-script';
-  script.src = SCRIPT_URL + '?action=getStock&callback=handleStockData';
-  script.onerror = () => {
-    document.getElementById('stock-list').innerHTML = '<div class="loading">❌ Failed to load. Tap Refresh to try again.</div>';
+  script.src = SCRIPT_URL + '?action=getStock&callback=handleStockData&t=' + Date.now();
+  script.onerror = function() {
+    // Fallback: try direct fetch
+    fetch(SCRIPT_URL + '?action=getStock')
+      .then(r => r.json())
+      .then(data => { allStock = data; renderStock(data); })
+      .catch(() => {
+        document.getElementById('stock-list').innerHTML = 
+          '<div class="loading">❌ Failed to load.<br><br>' +
+          '<a href="' + SCRIPT_URL + '?action=getStock" target="_blank" ' +
+          'style="color:#1F3864;font-weight:600">📊 Tap here to view stock data</a></div>';
+      });
   };
   document.body.appendChild(script);
 }
-
 function renderStock(data) {
   let good=0,low=0,out=0;
   data.forEach(r => { if(r.close<=0) out++; else if(r.close<=r.reorder) low++; else good++; });
