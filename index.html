@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Boombay PM"/>
+<title>Boombay PM Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F0F4F8;color:#1F3864;min-height:100vh}
+.nav{background:#1F3864;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+.nav-title{font-size:17px;font-weight:700}
+.nav-sub{font-size:11px;opacity:0.7;margin-top:2px}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #E0EAF8;position:sticky;top:56px;z-index:99}
+.tab{flex:1;padding:12px 4px;text-align:center;font-size:12px;font-weight:600;color:#888;cursor:pointer;border-bottom:3px solid transparent}
+.tab.active{color:#1F3864;border-bottom:3px solid #1F3864}
+.tab-icon{font-size:18px;display:block;margin-bottom:2px}
+.page{display:none;padding:16px;max-width:600px;margin:0 auto}
+.page.active{display:block}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+.card-title{font-size:15px;font-weight:700;color:#1F3864;margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:600;color:#5A7FC2;margin:10px 0 4px;text-transform:uppercase;letter-spacing:0.4px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid #D0DCF0;border-radius:8px;font-size:14px;color:#1F3864;background:#fff;outline:none;-webkit-appearance:none}
+input:focus,select:focus{border-color:#1F3864}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-primary{width:100%;background:#1F3864;color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px}
+.btn-primary:disabled{background:#9BACC8;cursor:not-allowed}
+.btn-add{background:#EBF2FF;color:#1F3864;border:1.5px dashed #B8CCE4;padding:10px;border-radius:8px;font-size:13px;cursor:pointer;width:100%;margin-top:8px;font-weight:600}
+.btn-remove{background:none;border:none;color:#E53935;font-size:20px;cursor:pointer;padding:0 4px}
+.pm-line{background:#F8FBFF;border:1px solid #E0EAF8;border-radius:10px;padding:12px;margin-bottom:10px}
+.pm-line-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pm-line-num{font-size:12px;font-weight:700;color:#5A7FC2}
+.alert{padding:12px 14px;border-radius:8px;font-size:13px;font-weight:600;margin-top:12px;display:none}
+.alert-success{background:#E8F5E9;color:#2E7D32;border:1px solid #A5D6A7}
+.alert-error{background:#FFEBEE;color:#C62828;border:1px solid #EF9A9A}
+.stock-item{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.stock-name{font-size:13px;font-weight:600;color:#1F3864}
+.stock-type{font-size:11px;color:#888;margin-top:2px}
+.stock-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.stat-box{background:#F0F4F8;border-radius:8px;padding:8px;text-align:center}
+.stat-val{font-size:14px;font-weight:700;color:#1F3864}
+.stat-lbl{font-size:10px;color:#888;margin-top:2px}
+.badge{display:inline-block;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;margin-top:6px}
+.badge-good{background:#E8F5E9;color:#2E7D32}
+.badge-low{background:#FFF8E1;color:#F57F17}
+.badge-out{background:#FFEBEE;color:#C62828}
+.summary-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.summary-card{background:#fff;border-radius:10px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.summary-num{font-size:22px;font-weight:700}
+.summary-lbl{font-size:11px;color:#888;margin-top:2px}
+.s-good{color:#2E7D32}.s-low{color:#F57F17}.s-out{color:#C62828}
+.search-box{width:100%;padding:10px 12px;border:1.5px solid #D0DCF0;border-radius:8px;font-size:14px;margin-bottom:12px;outline:none}
+.loading{text-align:center;padding:40px;color:#888}
+.refresh-btn{float:right;background:#EBF2FF;color:#1F3864;border:1.5px solid #B8CCE4;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+.custom-party{display:none;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div>
+    <div class="nav-title">🏭 Boombay PM Tracker</div>
+    <div class="nav-sub">Packing Material Stock</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('dispatch',this)"><span class="tab-icon">🚚</span>Dispatch</div>
+  <div class="tab" onclick="showTab('purchase',this)"><span class="tab-icon">📦</span>Purchase</div>
+  <div class="tab" onclick="showTab('stock',this)"><span class="tab-icon">📊</span>Stock</div>
+</div>
+
+<!-- DISPATCH -->
+<div class="page active" id="page-dispatch">
+<div class="card">
+  <div class="card-title">🚚 Record Daily Dispatch</div>
+  <div class="g2">
+    <div><label>Date</label><input type="date" id="d-date"/></div>
+    <div><label>Channel</label>
+      <select id="d-channel">
+        <option value="B2B">B2B</option>
+        <option value="D2C">D2C</option>
+        <option value="Both">Both</option>
+      </select>
+    </div>
+  </div>
+  <label>Party Name</label>
+  <select id="d-party" onchange="onPartyChange()">
+    <option value="">-- Select Party --</option>
+    <option value="Firstclub Technology Private Limited">Firstclub Technology Private Limited</option>
+    <option value="Amazon Retail India Private Limited (ARIPL)">Amazon Retail India Private Limited (ARIPL)</option>
+    <option value="Commune Foods Pvt ltd (Delhi)">Commune Foods Pvt ltd (Delhi)</option>
+    <option value="Commune Foods Pvt ltd (Karnataka)">Commune Foods Pvt ltd (Karnataka)</option>
+    <option value="E Woke">E Woke</option>
+    <option value="AAAS FOODS AND NATURE'S SOUL PRIVATE LIMITED">AAAS FOODS AND NATURE'S SOUL PRIVATE LIMITED</option>
+    <option value="Amazon FBA (MH)">Amazon FBA (MH)</option>
+    <option value="Istore Direct Trading Private Limited (Urban Platter)">Istore Direct Trading Private Limited (Urban Platter)</option>
+    <option value="__custom__">➕ Add New Party...</option>
+  </select>
+  <div class="custom-party" id="d-custom-wrap">
+    <input type="text" id="d-custom-party" placeholder="Enter new party name"/>
+  </div>
+  <label>PO Reference</label>
+  <input type="text" id="d-poref" placeholder="e.g. PO-2026-042"/>
+  <div style="margin-top:14px;margin-bottom:6px;font-size:12px;font-weight:700;color:#5A7FC2;text-transform:uppercase">PM Items</div>
+  <div id="d-lines"></div>
+  <button class="btn-add" onclick="addLine()">+ Add PM Item</button>
+  <button class="btn-primary" id="d-btn" onclick="saveDispatch()">💾 Save Dispatch</button>
+  <div class="alert alert-success" id="d-success"></div>
+  <div class="alert alert-error" id="d-error"></div>
+</div>
+</div>
+
+<!-- PURCHASE -->
+<div class="page" id="page-purchase">
+<div class="card">
+  <div class="card-title">📦 Record PM Purchase</div>
+  <label>Date</label><input type="date" id="p-date"/>
+  <label>PM Item</label>
+  <select id="p-item">
+    <option value="">-- Select PM Item --</option>
+  </select>
+  <label>Qty Received (Pcs)</label>
+  <input type="number" id="p-qty" min="1" placeholder="Enter quantity"/>
+  <label>Supplier / Invoice No.</label>
+  <input type="text" id="p-supplier" placeholder="e.g. ABC Packaging"/>
+  <label>Notes (optional)</label>
+  <input type="text" id="p-notes" placeholder="Any notes"/>
+  <button class="btn-primary" id="p-btn" onclick="savePurchase()">💾 Save Purchase</button>
+  <div class="alert alert-success" id="p-success"></div>
+  <div class="alert alert-error" id="p-error"></div>
+</div>
+</div>
+
+<!-- STOCK -->
+<div class="page" id="page-stock">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <div style="font-size:15px;font-weight:700">Live Stock</div>
+    <button class="refresh-btn" onclick="loadStock()">🔄 Refresh</button>
+  </div>
+  <div class="summary-bar" id="stock-summary"></div>
+  <input class="search-box" placeholder="🔍 Search PM item..." oninput="filterStock(this.value)"/>
+  <div id="stock-list"><div class="loading">Tap Refresh to load stock</div></div>
+</div>
+
+<script>
+const SCRIPT_URL = 'YOUR_SCRIPT_URL';
+
+const PM_ITEMS = [
+  "Medium Khacha (Stir Fry)","Large Khacha (Round Jar)","Gift Box",
+  "Gift box khacha-1 of each","Gift box khacha- 3 round jar",
+  "Trays - 12 bottles tall jar","Trays - 12 bottles tall salad thin neck",
+  "Trays - 20 bottles small jar","Padded Mailer- Gift Box","Brown Paper Tape Roll",
+  "Sample Box","B2B Box- 12 bottles tall salad thin neck","B2B Box- 20 bottles round jar",
+  "3 Ply Large Box 12.99X4.33X6.77","B2B Box- 12 Bottles Tall Jar",
+  "B2B Box- 20 bottles Salad jar master","B2B Box Tall jar salad Master",
+  "B2B BoxTall Jar Master","3 Ply Medium Box 8.66X4.33X6.77",
+  "3 Ply Small Box 4.33X4.33X6.77","Padded Mailer- sample Box 14X10",
+  "Small Khacha (Salad Dressing)"
+];
+
+let lineCount = 0;
+let allStock = [];
+
+// Init
+function init() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('d-date').value = today;
+  document.getElementById('p-date').value = today;
+  const sel = document.getElementById('p-item');
+  PM_ITEMS.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    sel.appendChild(o);
+  });
+  addLine();
+}
+
+function showTab(tab, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  el.classList.add('active');
+  if(tab === 'stock') loadStock();
+}
+
+function onPartyChange() {
+  const val = document.getElementById('d-party').value;
+  document.getElementById('d-custom-wrap').style.display = val === '__custom__' ? 'block' : 'none';
+}
+
+function getParty() {
+  const sel = document.getElementById('d-party').value;
+  if(sel === '__custom__') return document.getElementById('d-custom-party').value.trim();
+  return sel;
+}
+
+function addLine() {
+  lineCount++;
+  const n = lineCount;
+  const opts = PM_ITEMS.map(p => `<option value="${p}">${p}</option>`).join('');
+  const div = document.createElement('div');
+  div.className = 'pm-line';
+  div.id = 'dl-' + n;
+  div.innerHTML = `
+    <div class="pm-line-header">
+      <span class="pm-line-num">Item ${n}</span>
+      <button class="btn-remove" onclick="removeLine(${n})">✕</button>
+    </div>
+    <label>PM Item</label>
+    <select id="dl-pm-${n}"><option value="">-- Select --</option>${opts}</select>
+    <div class="g2" style="margin-top:8px">
+      <div><label>Qty Consumed</label><input type="number" id="dl-qty-${n}" min="1" placeholder="0"/></div>
+      <div><label>Notes</label><input type="text" id="dl-note-${n}" placeholder="optional"/></div>
+    </div>`;
+  document.getElementById('d-lines').appendChild(div);
+}
+
+function removeLine(n) {
+  const el = document.getElementById('dl-'+n);
+  if(el) el.remove();
+}
+
+async function saveDispatch() {
+  const btn = document.getElementById('d-btn');
+  if(btn.disabled) return;
+  const date = document.getElementById('d-date').value;
+  const channel = document.getElementById('d-channel').value;
+  const party = getParty();
+  const poref = document.getElementById('d-poref').value;
+  const lines = [];
+  for(let i = 1; i <= lineCount; i++) {
+    const pm = document.getElementById('dl-pm-'+i);
+    const qty = document.getElementById('dl-qty-'+i);
+    const note = document.getElementById('dl-note-'+i);
+    if(!pm || !pm.value || !qty || !qty.value) continue;
+    lines.push([pm.value, parseInt(qty.value), note ? note.value : '']);
+  }
+  if(!date || !party) { showAlert('d','error','❌ Please select Party Name'); return; }
+  if(lines.length === 0) { showAlert('d','error','❌ Add at least one PM item'); return; }
+  btn.disabled = true; btn.textContent = '⏳ Saving...';
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({action:'saveDispatch', date, channel, partyname:party, poref, lines})
+    });
+    const data = await res.json();
+    if(data.success) {
+      showAlert('d','success','✅ Dispatch saved successfully!');
+      document.getElementById('d-lines').innerHTML = '';
+      lineCount = 0;
+      document.getElementById('d-party').value = '';
+      document.getElementById('d-poref').value = '';
+      document.getElementById('d-custom-wrap').style.display = 'none';
+      addLine();
+    } else {
+      showAlert('d','error','❌ Error: ' + (data.error || 'Unknown error'));
+    }
+  } catch(e) {
+    showAlert('d','error','❌ Connection error. Try again.');
+  }
+  btn.disabled = false; btn.textContent = '💾 Save Dispatch';
+}
+
+async function savePurchase() {
+  const btn = document.getElementById('p-btn');
+  if(btn.disabled) return;
+  const date = document.getElementById('p-date').value;
+  const pm = document.getElementById('p-item').value;
+  const qty = parseInt(document.getElementById('p-qty').value);
+  const sup = document.getElementById('p-supplier').value;
+  const notes = document.getElementById('p-notes').value;
+  if(!date || !pm || !qty || qty < 1) { showAlert('p','error','❌ Please fill Date, PM Item and Qty'); return; }
+  btn.disabled = true; btn.textContent = '⏳ Saving...';
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({action:'savePurchase', date, pmItem:pm, qty, supplier:sup, notes})
+    });
+    const data = await res.json();
+    if(data.success) {
+      showAlert('p','success','✅ Purchase saved!');
+      document.getElementById('p-item').value = '';
+      document.getElementById('p-qty').value = '';
+      document.getElementById('p-supplier').value = '';
+      document.getElementById('p-notes').value = '';
+    } else {
+      showAlert('p','error','❌ Error saving');
+    }
+  } catch(e) {
+    showAlert('p','error','❌ Connection error. Try again.');
+  }
+  btn.disabled = false; btn.textContent = '💾 Save Purchase';
+}
+
+async function loadStock() {
+  document.getElementById('stock-list').innerHTML = '<div class="loading">⏳ Loading...</div>';
+  document.getElementById('stock-summary').innerHTML = '';
+  try {
+    const res = await fetch(SCRIPT_URL + '?action=getStock');
+    allStock = await res.json();
+    renderStock(allStock);
+  } catch(e) {
+    document.getElementById('stock-list').innerHTML = '<div class="loading">❌ Failed to load. Check connection.</div>';
+  }
+}
+
+function renderStock(data) {
+  let good=0, low=0, out=0;
+  data.forEach(r => { if(r.close<=0) out++; else if(r.close<=r.reorder) low++; else good++; });
+  document.getElementById('stock-summary').innerHTML = `
+    <div class="summary-card"><div class="summary-num s-good">${good}</div><div class="summary-lbl">🟢 Good</div></div>
+    <div class="summary-card"><div class="summary-num s-low">${low}</div><div class="summary-lbl">🟡 Low</div></div>
+    <div class="summary-card"><div class="summary-num s-out">${out}</div><div class="summary-lbl">🔴 Out</div></div>`;
+  document.getElementById('stock-list').innerHTML = data.map(r => {
+    let badge, bc;
+    if(r.close <= 0) { badge='🔴 Out of Stock'; bc='badge-out'; }
+    else if(r.close <= r.reorder) { badge='🟡 Low Stock'; bc='badge-low'; }
+    else { badge='🟢 Good'; bc='badge-good'; }
+    return `<div class="stock-item">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stock-name">${r.name}</div>
+          <div class="stock-type">${r.type}</div>
+          <span class="badge ${bc}">${badge}</span>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:24px;font-weight:700;color:#1F3864">${r.close}</div>
+          <div style="font-size:10px;color:#888">CLOSING</div>
+        </div>
+      </div>
+      <div class="stock-nums">
+        <div class="stat-box"><div class="stat-val">${r.open}</div><div class="stat-lbl">Opening</div></div>
+        <div class="stat-box"><div class="stat-val">${r.purch}</div><div class="stat-lbl">Purchased</div></div>
+        <div class="stat-box"><div class="stat-val">${r.cons}</div><div class="stat-lbl">Consumed</div></div>
+        <div class="stat-box"><div class="stat-val">${r.reorder}</div><div class="stat-lbl">Reorder</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterStock(q) {
+  const filtered = allStock.filter(r => r.name.toLowerCase().includes(q.toLowerCase()));
+  renderStock(filtered);
+}
+
+function showAlert(prefix, type, msg) {
+  ['success','error'].forEach(t => {
+    document.getElementById(prefix+'-'+t).style.display = 'none';
+  });
+  const el = document.getElementById(prefix+'-'+type);
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+
+init();
+</script>
+</body>
+</html>
